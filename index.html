@@ -1,0 +1,1667 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Bonos y Préstamos - App Móvil</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body { height: 100%; }
+    body { font-synthesis-weight: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    /* Tipografía amigable */
+    @font-face {
+      font-family: "InterVar";
+      src: local("Inter");
+    }
+    body { font-family: InterVar, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial; }
+
+    /* App Shell móvil */
+    .app-shell {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100dvh;
+      padding-bottom: calc(64px + var(--safe-bottom));
+    }
+
+    /* Barra superior */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding-top: calc(var(--safe-top) + 6px);
+      backdrop-filter: saturate(180%) blur(8px);
+    }
+
+    /* Barra inferior estilo app */
+    .tabbar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 50;
+      padding-bottom: calc(var(--safe-bottom));
+      border-top: 1px solid rgba(2,6,23,0.08);
+      box-shadow: 0 -6px 18px rgba(2,6,23,0.06);
+    }
+    .tab-btn { gap: 6px; }
+    .tab-btn .ico { font-size: 1.15rem; line-height: 1; }
+    .tab-btn.active { color: #0ea5e9; }
+    .tab-btn.active .dot { opacity: 1; transform: translateY(0); }
+    .tab-btn .dot { opacity: 0; transform: translateY(4px); transition: .2s ease; }
+
+    /* Tarjetas móviles */
+    .mobile-card { border-width: 1px; border-color: #e2e8f0; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgba(2,6,23,0.06); }
+    .pad { padding: 12px; }
+    .touch { min-height: 44px; }
+    .touch-sm { min-height: 38px; }
+    .label { font-size: 0.78rem; color: #64748b; }
+    .value { font-weight: 600; color: #0f172a; }
+    .btn-lg { padding: 12px 14px; border-radius: 12px; font-weight: 700; }
+    .btn-ghost { background: #f8fafc; border: 1px solid #e2e8f0; color: #0f172a; }
+    .btn-ghost:active { transform: scale(0.99); }
+
+    /* Rejillas adaptables */
+    @media (max-width: 480px) {
+      .hide-mobile { display: none !important; }
+      .cards-mobile { display: grid; gap: 12px; }
+      .table-desktop { display: none; }
+    }
+    @media (min-width: 481px) {
+      .cards-mobile { display: none; }
+      .table-desktop { display: table; width: 100%; }
+    }
+
+    /* Modales simples */
+    .modal {
+      position: fixed; inset: 0; z-index: 60; display: none;
+      align-items: center; justify-content: center; padding: 16px;
+      background: rgba(2,6,23,0.4);
+    }
+    .modal.show { display: flex; }
+    .sheet {
+      width: 100%; max-width: 560px; border-radius: 16px; background: #fff; box-shadow: 0 12px 30px rgba(2,6,23,0.2);
+      overflow: hidden;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { font-size: 12px; }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-sky-50 to-indigo-100">
+  <div class="app-shell">
+    <header class="topbar bg-white/80 border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 pt-2 pb-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-lg">💼</div>
+            <div>
+              <h1 class="text-lg md:text-2xl font-extrabold text-slate-800 leading-tight">Bonos y Préstamos</h1>
+              <p class="text-xs text-slate-500 -mt-0.5">Optimizado para tu teléfono</p>
+            </div>
+          </div>
+          <button onclick="abrirConfig()" class="btn-ghost hidden md:inline-flex items-center gap-2 px-3 py-2 rounded-lg">
+            ⚙️ <span class="text-sm">Configuración</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full">
+      <section class="px-4 mt-4 md:mt-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="mobile-card pad">
+            <label class="block label mb-1">Tipo de Cambio (Bs/$)</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="tipoCambio" step="0.01" inputmode="decimal"
+                     class="flex-1 px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <button onclick="guardarConfiguracion()" class="btn-lg bg-sky-600 text-white hover:bg-sky-700">Guardar</button>
+            </div>
+          </div>
+          <div class="mobile-card pad">
+            <label class="block label mb-1">Semana de Pago</label>
+            <div class="flex items-center gap-2">
+              <input type="date" id="fechaInicio" onchange="actualizarFechaFin()"
+                     class="flex-1 px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <span class="text-slate-500">a</span>
+              <input type="date" id="fechaFin" onchange="actualizarTablaBonos()"
+                     class="flex-1 px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div class="mt-2 flex gap-2">
+              <button onclick="establecerSemanaActual()" class="px-3 py-2 rounded-lg bg-sky-100 text-sky-700 touch-sm">Semana actual</button>
+              <button onclick="semanaAnterior()" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 touch-sm">← Anterior</button>
+              <button onclick="semanaSiguiente()" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 touch-sm">Siguiente →</button>
+            </div>
+          </div>
+          <div class="mobile-card pad">
+            <p class="text-sm text-slate-600">Solo aparecen en Bonos los trabajadores marcados como "Gana bono".</p>
+            <div class="mt-2 flex gap-2">
+              <button onclick="imprimirBonos()" class="btn-lg flex-1 bg-purple-50 text-purple-700 border border-purple-200">🖨️ Imprimir</button>
+              <button onclick="toggleMenuCompartir()" class="btn-lg flex-1 bg-emerald-50 text-emerald-700 border border-emerald-200">📤 Compartir</button>
+            </div>
+            <div id="menuCompartir" class="hidden mt-2 bg-white border border-slate-200 rounded-xl p-1 shadow-lg">
+              <button onclick="compartirWhatsApp()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50">📱 WhatsApp</button>
+              <button onclick="compartirWhatsAppArchivo()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50">📱 WhatsApp (Archivo)</button>
+              <button onclick="compartirEmail()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50">📧 Email</button>
+              <button onclick="copiarTexto()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50">📋 Copiar Texto</button>
+              <button onclick="descargarPDF()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50">📄 Descargar PDF</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="content-bonos" class="px-4 mt-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-lg font-semibold text-slate-800">Bonos de la Semana</h2>
+          <div class="flex gap-2 hide-mobile">
+            <button onclick="marcarTodosPagados()" class="btn-lg bg-emerald-600 text-white hover:bg-emerald-700">Marcar Todos</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <div class="mobile-card pad">
+            <h3 class="label">Total Trabajadores</h3>
+            <p id="totalTrabajadores" class="text-xl font-bold text-slate-800">0</p>
+          </div>
+          <div class="mobile-card pad">
+            <h3 class="label">Total Bonos ($)</h3>
+            <p id="totalBonos" class="text-xl font-bold text-emerald-700">$0</p>
+          </div>
+          <div class="mobile-card pad">
+            <h3 class="label">Total en Bs</h3>
+            <p id="totalBs" class="text-xl font-bold text-yellow-700">0 Bs</p>
+          </div>
+          <div class="mobile-card pad">
+            <h3 class="label">Pendientes de Pago</h3>
+            <p id="pendientesPago" class="text-xl font-bold text-rose-700">0</p>
+          </div>
+        </div>
+
+        <div id="bonos-cards" class="cards-mobile"></div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full bg-white border border-slate-200 rounded-xl table-desktop">
+            <thead class="bg-slate-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Trabajador</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Cauchera</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Bono Manual ($)</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Descuento</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Bono Final ($)</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Bono Final (Bs)</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Pagado</th>
+              </tr>
+            </thead>
+            <tbody id="tablaBonos" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <div class="print-only mt-8 text-center border-t pt-4">
+          <p class="text-sm text-slate-600">Reporte generado el <span id="fechaImpresion"></span></p>
+          <p class="text-sm text-slate-600">Tipo de cambio: <span id="tipoCambioImpresion"></span> Bs/$</p>
+        </div>
+      </section>
+
+      <section id="content-prestamos" class="px-4 mt-5 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-lg font-semibold text-slate-800">Préstamos</h2>
+          <button onclick="mostrarFormPrestamo()" class="btn-lg bg-emerald-600 text-white hover:bg-emerald-700">+ Nuevo</button>
+        </div>
+        <div id="formPrestamo" class="hidden mobile-card pad mb-3">
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label class="block label mb-1">Trabajador</label>
+              <select id="trabajadorPrestamo" onchange="avisarSiNoGanaBono()"
+                      class="w-full px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <option value="">Seleccionar trabajador</option>
+              </select>
+              <p id="avisoNoGanaBono" class="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2 hidden">
+                Este trabajador no está marcado para recibir bonos. Se usará solo para préstamos.
+              </p>
+            </div>
+            <div>
+              <label class="block label mb-1">Monto ($)</label>
+              <input type="number" id="montoPrestamo" step="0.01" inputmode="decimal"
+                     class="w-full px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div>
+              <label class="block label mb-1">Descuento Semanal ($)</label>
+              <input type="number" id="descuentoSemanal" step="0.01" inputmode="decimal" value="0"
+                     class="w-full px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="agregarPrestamo()" class="btn-lg bg-sky-600 text-white hover:bg-sky-700">Crear</button>
+              <button onclick="cancelarFormPrestamo()" class="btn-lg btn-ghost">Cancelar</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="prestamos-cards" class="cards-mobile"></div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full bg-white border border-slate-200 rounded-xl table-desktop">
+            <thead class="bg-slate-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Trabajador</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Monto Original</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Saldo Pendiente</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Descuento Semanal</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Estado</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="listaPrestamos" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="content-trabajadores" class="px-4 mt-5 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-lg font-semibold text-slate-800">Trabajadores</h2>
+          <button onclick="mostrarFormTrabajador()" class="btn-lg bg-emerald-600 text-white hover:bg-emerald-700">+ Agregar</button>
+        </div>
+
+        <div id="formTrabajador" class="hidden mobile-card pad mb-3">
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label class="block label mb-1">Nombre Completo</label>
+              <input type="text" id="nombreTrabajador"
+                     class="w-full px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div>
+              <label class="block label mb-1">Cauchera</label>
+              <input type="text" id="caucheraTrabajador"
+                     class="w-full px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div class="flex items-center gap-3">
+              <label class="block label">Gana bono</label>
+              <label class="inline-flex items-center cursor-pointer">
+                <input id="ganaBonoTrabajador" type="checkbox" class="sr-only peer">
+                <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-500 relative transition-colors">
+                  <span class="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform peer-checked:translate-x-5"></span>
+                </div>
+                <span class="ml-2 text-slate-700 text-sm">Sí</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="agregarTrabajador()" class="btn-lg bg-sky-600 text-white hover:bg-sky-700">Guardar</button>
+              <button onclick="cancelarFormTrabajador()" class="btn-lg btn-ghost">Cancelar</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="trabajadores-cards" class="cards-mobile"></div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full bg-white border border-slate-200 rounded-xl table-desktop">
+            <thead class="bg-slate-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Nombre</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Cauchera</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Gana bono</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Préstamo Activo</th>
+                <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="listaTrabajadores" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="content-historial" class="px-4 mt-5 hidden">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-slate-800">Historial</h2>
+            <button onclick="exportarHistorial()" class="btn-lg bg-purple-600 text-white hover:bg-purple-700">📊 Exportar Préstamos</button>
+        </div>
+
+        <div class="mb-4 flex border-b border-slate-200">
+            <button id="btn-hist-prestamos" class="px-4 py-2 text-sm font-medium border-b-2 border-sky-500 text-sky-600" onclick="mostrarVistaHistorial('prestamos')">
+                Historial de Préstamos
+            </button>
+            <button id="btn-hist-bonos" class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="mostrarVistaHistorial('bonos')">
+                Historial de Bonos
+            </button>
+        </div>
+
+        <div id="vista-historial-prestamos">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                <div class="mobile-card pad"><h3 class="label">Total Préstamos</h3><p id="totalPrestamosHistorial" class="text-xl font-bold text-blue-700">0</p></div>
+                <div class="mobile-card pad"><h3 class="label">Activos</h3><p id="prestamosActivos" class="text-xl font-bold text-emerald-700">0</p></div>
+                <div class="mobile-card pad"><h3 class="label">Monto Prestado</h3><p id="montoTotalPrestado" class="text-xl font-bold text-yellow-700">$0</p></div>
+                <div class="mobile-card pad"><h3 class="label">Saldo Pendiente</h3><p id="saldoTotalPendiente" class="text-xl font-bold text-rose-700">$0</p></div>
+            </div>
+
+            <div class="mobile-card pad mb-3">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block label mb-1">Trabajador</label>
+                        <select id="filtroTrabajador" onchange="actualizarHistorialPrestamos()" class="w-full px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <option value="">Todos</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block label mb-1">Cauchera</label>
+                        <select id="filtroCauchera" onchange="actualizarHistorialPrestamos()" class="w-full px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block label mb-1">Estado</label>
+                        <select id="filtroEstado" onchange="actualizarHistorialPrestamos()" class="w-full px-3 py-2 touch border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <option value="">Todos</option>
+                            <option value="activo">Activos</option>
+                            <option value="liquidado">Liquidados</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div id="historial-prestamos-cards" class="cards-mobile"></div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full bg-white border border-slate-200 rounded-xl table-desktop">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Trabajador</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Cauchera</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Fecha Préstamo</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Monto Original</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Saldo Pendiente</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Descuento Semanal</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Progreso</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Estado</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Fecha Liquidación</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaHistorialPrestamos" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="vista-historial-bonos" class="hidden">
+            <div id="historial-bonos-cards" class="cards-mobile"></div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full bg-white border border-slate-200 rounded-xl table-desktop">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Trabajador</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Semana</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Bono Manual</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Descuento</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Bono Final ($)</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Bono Final (Bs)</th>
+                            <th class="px-4 py-3 text-left text-sm font-medium text-slate-700">Fecha de Pago</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaHistorialBonos" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar bg-white px-3 py-1 md:hidden">
+      <div class="max-w-7xl mx-auto grid grid-cols-4 gap-1">
+        <button class="tab-btn active flex flex-col items-center justify-center py-2 rounded-xl text-slate-600" data-tab="bonos" onclick="irTab('bonos')">
+          <span class="ico">💵</span>
+          <span class="text-[11px]">Bonos</span>
+          <span class="dot w-1.5 h-1.5 rounded-full bg-sky-500 mt-1"></span>
+        </button>
+        <button class="tab-btn flex flex-col items-center justify-center py-2 rounded-xl text-slate-600" data-tab="prestamos" onclick="irTab('prestamos')">
+          <span class="ico">💳</span>
+          <span class="text-[11px]">Préstamos</span>
+          <span class="dot w-1.5 h-1.5 rounded-full bg-sky-500 mt-1"></span>
+        </button>
+        <button class="tab-btn flex flex-col items-center justify-center py-2 rounded-xl text-slate-600" data-tab="trabajadores" onclick="irTab('trabajadores')">
+          <span class="ico">👷</span>
+          <span class="text-[11px]">Trabajadores</span>
+          <span class="dot w-1.5 h-1.5 rounded-full bg-sky-500 mt-1"></span>
+        </button>
+        <button class="tab-btn flex flex-col items-center justify-center py-2 rounded-xl text-slate-600" data-tab="historial" onclick="irTab('historial')">
+          <span class="ico">📚</span>
+          <span class="text-[11px]">Historial</span>
+          <span class="dot w-1.5 h-1.5 rounded-full bg-sky-500 mt-1"></span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="modalConfig" class="modal">
+    <div class="sheet">
+      <div class="p-4 border-b">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-semibold text-slate-800">Configuración</h3>
+          <button onclick="cerrarConfig()" class="px-2 py-1 rounded-lg hover:bg-slate-100">✖</button>
+        </div>
+      </div>
+      <div class="p-4">
+        <p class="text-sm text-slate-600">Usa los controles de arriba para cambiar semana y tipo de cambio.</p>
+      </div>
+      <div class="p-4 border-t text-right">
+        <button onclick="cerrarConfig()" class="btn-lg btn-ghost">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Estado
+    let trabajadores = JSON.parse(localStorage.getItem('trabajadores')) || [];
+    let prestamos = JSON.parse(localStorage.getItem('prestamos')) || [];
+    let bonosManual = JSON.parse(localStorage.getItem('bonosManual')) || {};
+    let pagosProcesados = JSON.parse(localStorage.getItem('pagosProcesados')) || {};
+    let historialBonos = JSON.parse(localStorage.getItem('historialBonos')) || {};
+    let historialAbonos = JSON.parse(localStorage.getItem('historialAbonos')) || [];
+    let tipoCambioActual = parseFloat(localStorage.getItem('tipoCambio')) || 36.50;
+
+    // Migración: ganaBono por defecto en existentes
+    trabajadores = trabajadores.map(t => ({ ganaBono: true, ...t, ganaBono: (t.ganaBono === undefined ? true : t.ganaBono) }));
+    localStorage.setItem('trabajadores', JSON.stringify(trabajadores));
+
+    // Inicio
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('tipoCambio').value = tipoCambioActual.toFixed(2);
+      establecerSemanaActual();
+      irTab('bonos');
+      actualizarInterfaz();
+
+      // Cerrar menú compartir tocando fuera
+      document.addEventListener('click', (e) => {
+        const menu = document.getElementById('menuCompartir');
+        const trigger = e.target.closest('button')?.textContent?.includes('Compartir');
+        if (!trigger && menu && !menu.contains(e.target)) menu.classList.add('hidden');
+      });
+    });
+
+    // Navegación inferior
+    function irTab(tab) {
+      const ids = ['bonos','prestamos','trabajadores','historial'];
+      ids.forEach(id => {
+        document.getElementById(`content-${id}`).classList.toggle('hidden', id !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+      });
+      // Refrescos
+      if (tab === 'bonos') actualizarTablaBonos();
+      if (tab === 'prestamos') { actualizarTablaPrestamos(); prepararSelectPrestamo(); }
+      if (tab === 'trabajadores') actualizarTablaTrabajadores();
+      if (tab === 'historial') {
+        actualizarHistorial();
+        mostrarVistaHistorial('prestamos'); // Default to loans
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Config modal
+    function abrirConfig(){ document.getElementById('modalConfig').classList.add('show'); }
+    function cerrarConfig(){ document.getElementById('modalConfig').classList.remove('show'); }
+
+    // Semana y tipo de cambio
+    function obtenerClaveSemanaPago() {
+      const fechaInicio = document.getElementById('fechaInicio').value;
+      const fechaFin = document.getElementById('fechaFin').value;
+      return `${fechaInicio}_${fechaFin}`;
+    }
+    function establecerSemanaActual() {
+      const hoy = new Date();
+      const lunes = new Date(hoy);
+      lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+      const domingo = new Date(lunes);
+      domingo.setDate(lunes.getDate() + 6);
+      document.getElementById('fechaInicio').value = lunes.toISOString().split('T')[0];
+      document.getElementById('fechaFin').value = domingo.toISOString().split('T')[0];
+      actualizarTablaBonos();
+    }
+    function actualizarFechaFin() {
+      const fechaInicio = document.getElementById('fechaInicio').value;
+      if (!fechaInicio) return;
+      const inicio = new Date(fechaInicio);
+      const fin = new Date(inicio);
+      fin.setDate(inicio.getDate() + 6);
+      document.getElementById('fechaFin').value = fin.toISOString().split('T')[0];
+      actualizarTablaBonos();
+    }
+    function semanaAnterior() {
+      const fi = document.getElementById('fechaInicio').value;
+      if (!fi) return;
+      const inicio = new Date(fi); inicio.setDate(inicio.getDate() - 7);
+      const fin = new Date(inicio); fin.setDate(inicio.getDate() + 6);
+      document.getElementById('fechaInicio').value = inicio.toISOString().split('T')[0];
+      document.getElementById('fechaFin').value = fin.toISOString().split('T')[0];
+      actualizarTablaBonos();
+    }
+    function semanaSiguiente() {
+      const fi = document.getElementById('fechaInicio').value;
+      if (!fi) return;
+      const inicio = new Date(fi); inicio.setDate(inicio.getDate() + 7);
+      const fin = new Date(inicio); fin.setDate(inicio.getDate() + 6);
+      document.getElementById('fechaInicio').value = inicio.toISOString().split('T')[0];
+      document.getElementById('fechaFin').value = fin.toISOString().split('T')[0];
+      actualizarTablaBonos();
+    }
+    function guardarConfiguracion() {
+      tipoCambioActual = parseFloat(document.getElementById('tipoCambio').value) || tipoCambioActual;
+      localStorage.setItem('tipoCambio', tipoCambioActual.toString());
+      actualizarTablaBonos();
+      alert('Configuración guardada.');
+    }
+
+    // Trabajadores
+    let trabajadorEditando = null;
+    function mostrarFormTrabajador() {
+      document.getElementById('formTrabajador').classList.remove('hidden');
+      setTimeout(()=>document.getElementById('nombreTrabajador').focus(), 50);
+    }
+    function cancelarFormTrabajador() {
+      document.getElementById('formTrabajador').classList.add('hidden');
+      document.getElementById('nombreTrabajador').value = '';
+      document.getElementById('caucheraTrabajador').value = '';
+      document.getElementById('ganaBonoTrabajador').checked = true;
+      trabajadorEditando = null;
+    }
+    function agregarTrabajador() {
+      const nombre = document.getElementById('nombreTrabajador').value.trim();
+      const cauchera = document.getElementById('caucheraTrabajador').value.trim();
+      const ganaBono = document.getElementById('ganaBonoTrabajador').checked;
+      if (!nombre || !cauchera) { alert('Por favor complete todos los campos'); return; }
+
+      if (trabajadorEditando) {
+        const idx = trabajadores.findIndex(t => t.id === trabajadorEditando);
+        if (idx !== -1) {
+          trabajadores[idx].nombre = nombre;
+          trabajadores[idx].cauchera = cauchera;
+          trabajadores[idx].ganaBono = ganaBono;
+        }
+        trabajadorEditando = null;
+      } else {
+        trabajadores.push({ id: Date.now(), nombre, cauchera, ganaBono, fechaCreacion: new Date().toISOString() });
+      }
+      localStorage.setItem('trabajadores', JSON.stringify(trabajadores));
+      cancelarFormTrabajador();
+      actualizarInterfaz();
+      irTab('trabajadores');
+    }
+    function editarTrabajador(id) {
+      const t = trabajadores.find(x => x.id === id); if (!t) return;
+      trabajadorEditando = id;
+      document.getElementById('formTrabajador').classList.remove('hidden');
+      document.getElementById('nombreTrabajador').value = t.nombre;
+      document.getElementById('caucheraTrabajador').value = t.cauchera;
+      document.getElementById('ganaBonoTrabajador').checked = (t.ganaBono !== false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function eliminarTrabajador(id) {
+      const t = trabajadores.find(x => x.id === id);
+      if (!t) { alert('No se encontró el trabajador.'); return; }
+      
+      const prestamosActivos = prestamos.filter(p => p.trabajadorId === id && p.estado === 'activo');
+      let msg = `¿Eliminar a ${t.nombre}?`;
+      if (prestamosActivos.length > 0) {
+        const saldoTotal = prestamosActivos.reduce((sum, p) => sum + p.saldoPendiente, 0);
+        const count = prestamosActivos.length;
+        msg += `\n\nAtención: Tiene ${count} préstamo(s) activo(s) con un saldo total de $${saldoTotal.toFixed(2)}. También se eliminarán.`;
+      }
+      if (!confirm(msg)) return;
+
+      trabajadores = trabajadores.filter(x => x.id !== id);
+      prestamos = prestamos.filter(p => p.trabajadorId !== id);
+      delete bonosManual[id];
+
+      Object.keys(pagosProcesados).forEach(k => { if (k.startsWith(id + '-')) delete pagosProcesados[k]; });
+      Object.keys(historialBonos).forEach(k => { if (k.startsWith(id + '-')) delete historialBonos[k]; });
+
+      localStorage.setItem('trabajadores', JSON.stringify(trabajadores));
+      localStorage.setItem('prestamos', JSON.stringify(prestamos));
+      localStorage.setItem('bonosManual', JSON.stringify(bonosManual));
+      localStorage.setItem('pagosProcesados', JSON.stringify(pagosProcesados));
+      localStorage.setItem('historialBonos', JSON.stringify(historialBonos));
+
+      actualizarInterfaz();
+      alert('Trabajador eliminado.');
+    }
+    function actualizarTablaTrabajadores() {
+      const cont = document.getElementById('trabajadores-cards');
+      cont.innerHTML = '';
+      if (!trabajadores || trabajadores.length === 0) {
+        const msg = document.createElement('div');
+        msg.className = 'text-center text-slate-500 text-sm py-4';
+        msg.textContent = 'Aún no hay trabajadores. Agrega uno para empezar.';
+        cont.appendChild(msg);
+      } else {
+        trabajadores.forEach(t => {
+          const prestamosActivos = prestamos.filter(p => p.trabajadorId === t.id && p.estado === 'activo');
+          const saldoTotalActivo = prestamosActivos.reduce((sum, p) => sum + p.saldoPendiente, 0);
+          const card = document.createElement('div');
+          card.className = 'mobile-card p-3';
+          card.innerHTML = `
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="label">Nombre</div>
+                <div class="value">${t.nombre}</div>
+              </div>
+              <div class="text-right">
+                <div class="label">Cauchera</div>
+                <div class="value">${t.cauchera}</div>
+              </div>
+            </div>
+            <div class="mt-2 flex gap-2">
+              <span class="label">Gana bono</span>
+              ${t.ganaBono ? '<span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs">Sí</span>' : '<span class="px-2 py-1 rounded-full bg-slate-100 text-slate-700 text-xs">No</span>'}
+            </div>
+            <div class="mt-2">
+              <div class="label">Préstamo Activo</div>
+              <div>${prestamosActivos.length > 0 ? `<span class="bg-rose-100 text-rose-800 px-2 py-1 rounded-full text-xs">$${saldoTotalActivo.toFixed(2)} (${prestamosActivos.length})</span>` : '<span class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full text-xs">Sin préstamo</span>'}</div>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <button class="btn-lg btn-ghost" onclick="editarTrabajador(${t.id})">Editar</button>
+              <button class="btn-lg bg-rose-600 text-white" onclick="eliminarTrabajador(${t.id})">Eliminar</button>
+            </div>
+          `;
+          cont.appendChild(card);
+        });
+      }
+      const tbody = document.getElementById('listaTrabajadores');
+      tbody.innerHTML = '';
+      if (trabajadores.length === 0) {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td colspan="5" class="px-4 py-6 text-center text-slate-500 text-sm">Aún no hay trabajadores.</td>`;
+        tbody.appendChild(row);
+      } else {
+        trabajadores.forEach(t => {
+          const prestamosActivos = prestamos.filter(p => p.trabajadorId === t.id && p.estado === 'activo');
+          const saldoTotalActivo = prestamosActivos.reduce((sum, p) => sum + p.saldoPendiente, 0);
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="px-4 py-3 text-sm text-slate-900">${t.nombre}</td>
+            <td class="px-4 py-3 text-sm text-slate-900">${t.cauchera}</td>
+            <td class="px-4 py-3 text-sm">${t.ganaBono ? '<span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs">Sí</span>' : '<span class="px-2 py-1 rounded-full bg-slate-100 text-slate-700 text-xs">No</span>'}</td>
+            <td class="px-4 py-3 text-sm">
+              ${prestamosActivos.length > 0 ? `<span class="bg-rose-100 text-rose-800 px-2 py-1 rounded-full text-xs">$${saldoTotalActivo.toFixed(2)} (${prestamosActivos.length})</span>` : '<span class="text-slate-500">No</span>'}
+            </td>
+            <td class="px-4 py-3 text-sm">
+              <div class="flex gap-2">
+                <button onclick="editarTrabajador(${t.id})" class="font-medium text-sky-600 hover:text-sky-800">Editar</button>
+                <button onclick="eliminarTrabajador(${t.id})" class="font-medium text-rose-600 hover:text-rose-800">Eliminar</button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+    }
+    
+    // Préstamos
+    function mostrarFormPrestamo() {
+      document.getElementById('formPrestamo').classList.remove('hidden');
+      document.getElementById('montoPrestamo').value = '';
+      document.getElementById('descuentoSemanal').value = '0';
+      prepararSelectPrestamo();
+    }
+    function cancelarFormPrestamo() {
+      document.getElementById('formPrestamo').classList.add('hidden');
+      document.getElementById('trabajadorPrestamo').value = '';
+      document.getElementById('avisoNoGanaBono').classList.add('hidden');
+    }
+    function prepararSelectPrestamo() {
+      const select = document.getElementById('trabajadorPrestamo');
+      select.innerHTML = '<option value="">Seleccionar trabajador</option>';
+      trabajadores.sort((a,b) => a.nombre.localeCompare(b.nombre)).forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = t.nombre + (t.cauchera ? ` (${t.cauchera})` : '');
+        select.appendChild(opt);
+      });
+      // Preseleccionar si solo hay uno
+      if (trabajadores.length === 1) select.value = trabajadores[0].id;
+    }
+    function avisarSiNoGanaBono() {
+      const trabajadorId = parseInt(document.getElementById('trabajadorPrestamo').value);
+      const t = trabajadores.find(x => x.id === trabajadorId);
+      const aviso = document.getElementById('avisoNoGanaBono');
+      if (t && t.ganaBono === false) {
+        aviso.classList.remove('hidden');
+      } else {
+        aviso.classList.add('hidden');
+      }
+    }
+
+    // --- LÓGICA MODIFICADA PARA CONSOLIDAR PRÉSTAMOS ---
+    function agregarPrestamo() {
+      const trabajadorId = parseInt(document.getElementById('trabajadorPrestamo').value);
+      const monto = parseFloat(document.getElementById('montoPrestamo').value) || 0;
+      // Descuento Semanal ahora viene de un input number no restringido
+      const descuentoSemanal = parseFloat(document.getElementById('descuentoSemanal').value) || 0;
+      
+      // La validación de descuentoSemanal < 0 se elimina por petición de "sin restringido"
+      if (!trabajadorId || monto <= 0) { 
+        alert('Por favor seleccione un trabajador y asegúrese que el monto del préstamo sea positivo.'); 
+        return; 
+      }
+
+      // Buscar si el trabajador ya tiene un préstamo activo
+      const prestamoActivo = prestamos.find(p => p.trabajadorId === trabajadorId && p.estado === 'activo');
+
+      if (prestamoActivo) {
+        // REQUERIMIENTO 1: Sumar el nuevo monto al préstamo viejo
+        prestamoActivo.montoOriginal += monto;
+        prestamoActivo.saldoPendiente += monto;
+        // Se actualiza el descuento semanal al valor ingresado en el formulario para el préstamo consolidado
+        prestamoActivo.descuentoSemanal = descuentoSemanal; 
+        alert(`Préstamo de $${monto.toFixed(2)} sumado al préstamo activo. Saldo total: $${prestamoActivo.saldoPendiente.toFixed(2)}.`);
+      } else {
+        // Crear un nuevo préstamo
+        prestamos.push({
+          id: Date.now(),
+          trabajadorId,
+          montoOriginal: monto,
+          saldoPendiente: monto,
+          descuentoSemanal,
+          estado: 'activo',
+          fechaCreacion: new Date().toISOString()
+        });
+        alert(`Nuevo préstamo de $${monto.toFixed(2)} creado.`);
+      }
+
+      localStorage.setItem('prestamos', JSON.stringify(prestamos));
+      cancelarFormPrestamo();
+      actualizarInterfaz();
+      irTab('prestamos');
+    }
+    // --- FIN LÓGICA MODIFICADA ---
+
+    function actualizarTablaPrestamos() {
+      const cont = document.getElementById('prestamos-cards');
+      cont.innerHTML = '';
+      const tbody = document.getElementById('listaPrestamos');
+      tbody.innerHTML = '';
+      
+      const prestamosActivos = prestamos.filter(p => p.estado === 'activo').sort((a,b) => b.id - a.id);
+      
+      if (prestamosActivos.length === 0) {
+        const msg = document.createElement('div');
+        msg.className = 'text-center text-slate-500 text-sm py-4';
+        msg.textContent = 'No hay préstamos activos.';
+        cont.appendChild(msg);
+
+        const row = document.createElement('tr');
+        row.innerHTML = `<td colspan="6" class="px-4 py-6 text-center text-slate-500 text-sm">No hay préstamos activos.</td>`;
+        tbody.appendChild(row);
+      } else {
+        prestamosActivos.forEach(pr => {
+          const t = trabajadores.find(x => x.id === pr.trabajadorId);
+          if (!t) return;
+
+          // Mobile Card
+          const card = document.createElement('div');
+          card.className = 'mobile-card p-3';
+          card.innerHTML = `
+            <div class="flex items-start justify-between">
+              <div><div class="label">Trabajador</div><div class="value">${t.nombre}</div></div>
+              <div class="text-right">
+                <span class="px-2 py-1 rounded-full text-xs ${pr.estado === 'activo' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${pr.estado === 'activo' ? 'Activo' : 'Liquidado'}</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <div><div class="label">Monto Original</div><div class="value">$${pr.montoOriginal.toFixed(2)}</div></div>
+              <div><div class="label">Saldo Pendiente</div><div class="value text-rose-600">$${pr.saldoPendiente.toFixed(2)}</div></div>
+              <div><div class="label">Desc. Semanal</div><div class="value">$${pr.descuentoSemanal.toFixed(2)}</div></div>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <button onclick="realizarAbono(${pr.id})" class="btn-lg bg-green-50 text-green-700 border border-green-200">Abonar</button>
+              <button onclick="liquidarPrestamo(${pr.id})" class="btn-lg bg-sky-50 text-sky-700 border border-sky-200">Liquidar</button>
+            </div>
+          `;
+          cont.appendChild(card);
+
+          // Desktop Table Row
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="px-4 py-3 text-sm text-slate-900">${t.nombre}</td>
+            <td class="px-4 py-3 text-sm text-slate-900">$${pr.montoOriginal.toFixed(2)}</td>
+            <td class="px-4 py-3 text-sm text-slate-900">
+              ${pr.estado === 'activo' ? `<span onclick="editarSaldoPendiente(${pr.id}, this)" class="cursor-pointer hover:bg-sky-50 px-2 py-1 rounded border-2 border-transparent hover:border-sky-300 transition-colors">$${pr.saldoPendiente.toFixed(2)}</span>` : `$${pr.saldoPendiente.toFixed(2)}`}
+            </td>
+            <td class="px-4 py-3 text-sm text-slate-900">
+              ${pr.estado === 'activo' ? `<span onclick="editarDescuentoSemanalLibre(${pr.id}, this)" class="cursor-pointer hover:bg-sky-50 px-2 py-1 rounded border-2 border-transparent hover:border-sky-300 transition-colors">$${pr.descuentoSemanal.toFixed(2)}</span>` : `$${pr.descuentoSemanal.toFixed(2)}`}
+            </td>
+            <td class="px-4 py-3 text-sm">
+              <span class="px-2 py-1 rounded-full text-xs ${pr.estado === 'activo' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${pr.estado === 'activo' ? 'Activo' : 'Liquidado'}</span>
+            </td>
+            <td class="px-4 py-3 text-sm">
+              <div class="flex gap-3 items-center">
+                ${pr.estado === 'activo' ? `<button onclick="realizarAbono(${pr.id})" class="font-medium text-green-600 hover:text-green-800">Abonar</button> <button onclick="liquidarPrestamo(${pr.id})" class="font-medium text-sky-600 hover:text-sky-800">Liquidar</button>` : '<span class="text-slate-500">N/A</span>'}
+              </div>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+    }
+
+    function liquidarPrestamo(id) {
+      if (!confirm('¿Liquidar este préstamo?')) return;
+      const pr = prestamos.find(p => p.id === id);
+      if (!pr) return;
+      pr.estado = 'liquidado';
+      pr.fechaLiquidacion = new Date().toISOString();
+      localStorage.setItem('prestamos', JSON.stringify(prestamos));
+      actualizarInterfaz();
+    }
+
+    // --- NUEVA FUNCIÓN PARA ABONAR ---
+    function realizarAbono(prestamoId) {
+      const pr = prestamos.find(p => p.id === prestamoId);
+      if (!pr) { alert('Préstamo no encontrado.'); return; }
+      if (pr.estado !== 'activo') { alert('Este préstamo no está activo.'); return; }
+      const montoStr = prompt(`Ingrese el monto a abonar.\nSaldo pendiente: $${pr.saldoPendiente.toFixed(2)}`);
+      if (montoStr === null) return; // El usuario canceló
+      const monto = parseFloat(montoStr);
+      if (isNaN(monto) || monto <= 0) { alert('Por favor, ingrese un monto válido y mayor a cero.'); return; }
+      if (monto > pr.saldoPendiente) { alert(`El abono no puede ser mayor al saldo pendiente de $${pr.saldoPendiente.toFixed(2)}.`); return; }
+      
+      pr.saldoPendiente -= monto;
+      
+      // Guardar registro del abono
+      historialAbonos.push({ id: Date.now(), prestamoId: prestamoId, monto: monto, fecha: new Date().toISOString() });
+
+      if (pr.saldoPendiente < 0.01) {
+        pr.saldoPendiente = 0;
+        pr.estado = 'liquidado';
+        pr.fechaLiquidacion = new Date().toISOString();
+        alert('¡El préstamo ha sido liquidado con este abono!');
+      }
+      localStorage.setItem('prestamos', JSON.stringify(prestamos));
+      localStorage.setItem('historialAbonos', JSON.stringify(historialAbonos));
+      actualizarInterfaz();
+    }
+
+    // Ediciones rápidas préstamos en escritorio
+    function editarSaldoPendiente(prestamoId, el) {
+      const pr = prestamos.find(p => p.id === prestamoId);
+      if (!pr || pr.estado !== 'activo') return;
+      
+      const wrap = document.createElement('div');
+      wrap.className = 'flex gap-1 items-center';
+      
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.step = '0.01';
+      input.min = '0'; // Saldo no puede ser negativo
+      input.value = pr.saldoPendiente.toFixed(2);
+      input.className = 'w-24 px-2 py-1 text-sm border border-sky-300 rounded focus:outline-none focus:ring-2 focus:ring-sky-500';
+      
+      const btnOk = document.createElement('button');
+      btnOk.textContent = 'Guardar';
+      btnOk.className = 'px-2 py-1 text-xs font-semibold text-white bg-emerald-600 rounded hover:bg-emerald-700';
+      
+      const btnCancel = document.createElement('button');
+      btnCancel.textContent = 'Cancelar';
+      btnCancel.className = 'px-2 py-1 text-xs font-semibold text-slate-700 bg-slate-100 rounded hover:bg-slate-200';
+      
+      wrap.appendChild(input);
+      wrap.appendChild(btnOk);
+      wrap.appendChild(btnCancel);
+      el.parentNode.replaceChild(wrap, el);
+      
+      input.focus();
+      input.select();
+
+      function guardar() {
+        const v = parseFloat(input.value);
+        if (isNaN(v) || v < 0) {
+          alert('El saldo no puede ser negativo.');
+          input.focus();
+          return;
+        }
+        pr.saldoPendiente = v;
+        if (v < 0.01 && pr.estado === 'activo') {
+          pr.saldoPendiente = 0;
+          pr.estado = 'liquidado';
+          pr.fechaLiquidacion = new Date().toISOString();
+          alert('Préstamo liquidado.');
+        }
+        localStorage.setItem('prestamos', JSON.stringify(prestamos));
+        actualizarInterfaz();
+      }
+      function cancelar(){ actualizarTablaPrestamos(); }
+      
+      btnOk.addEventListener('click', guardar);
+      btnCancel.addEventListener('click', cancelar);
+      input.addEventListener('keydown', e => { 
+        if (e.key === 'Enter') guardar(); 
+        if (e.key === 'Escape') cancelar();
+      });
+      input.addEventListener('blur', () => {
+        setTimeout(() => {
+          if (document.activeElement !== btnOk && document.activeElement !== btnCancel) guardar();
+        }, 100);
+      });
+    }
+
+    // --- FUNCIÓN MODIFICADA PARA PERMITIR CUALQUIER MONTO ---
+    function editarDescuentoSemanalLibre(prestamoId, el) {
+      const pr = prestamos.find(p => p.id === prestamoId);
+      if (!pr || pr.estado !== 'activo') return;
+      
+      const wrap = document.createElement('div');
+      wrap.className = 'flex gap-1 items-center';
+      
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.step = '0.01';
+      input.value = pr.descuentoSemanal.toFixed(2);
+      input.className = 'w-24 px-2 py-1 text-sm border border-sky-300 rounded focus:outline-none focus:ring-2 focus:ring-sky-500';
+      
+      const btnOk = document.createElement('button');
+      btnOk.textContent = 'Guardar';
+      btnOk.className = 'px-2 py-1 text-xs font-semibold text-white bg-emerald-600 rounded hover:bg-emerald-700';
+      
+      const btnCancel = document.createElement('button');
+      btnCancel.textContent = 'Cancelar';
+      btnCancel.className = 'px-2 py-1 text-xs font-semibold text-slate-700 bg-slate-100 rounded hover:bg-slate-200';
+      
+      wrap.appendChild(input);
+      wrap.appendChild(btnOk);
+      wrap.appendChild(btnCancel);
+      el.parentNode.replaceChild(wrap, el);
+      
+      input.focus();
+      input.select();
+
+      function guardar() {
+        const v = parseFloat(input.value);
+        if (isNaN(v)) { // REQUERIMIENTO 3: Eliminar la restricción v < 0
+          alert('Por favor ingrese un monto válido para el descuento.');
+          input.focus();
+          return;
+        }
+        pr.descuentoSemanal = v;
+        localStorage.setItem('prestamos', JSON.stringify(prestamos));
+        actualizarInterfaz();
+      }
+      function cancelar(){ actualizarTablaPrestamos(); }
+      
+      btnOk.addEventListener('click', guardar);
+      btnCancel.addEventListener('click', cancelar);
+      input.addEventListener('keydown', e => { 
+        if (e.key === 'Enter') guardar(); 
+        if (e.key === 'Escape') cancelar();
+      });
+      input.addEventListener('blur', () => {
+        setTimeout(() => {
+          if (document.activeElement !== btnOk && document.activeElement !== btnCancel) guardar();
+        }, 100);
+      });
+    }
+    // --- FIN FUNCIÓN MODIFICADA ---
+
+    // --- FUNCIÓN MODIFICADA PARA PERMITIR CUALQUIER MONTO ---
+    // Bonos manuales
+    function actualizarBonoManual(trabajadorId, valor) {
+      const v = parseFloat(valor);
+      if (isNaN(v)) { // REQUERIMIENTO 2: Eliminar la restricción v < 0
+        delete bonosManual[trabajadorId];
+      } else {
+        bonosManual[trabajadorId] = v;
+      }
+      localStorage.setItem('bonosManual', JSON.stringify(bonosManual));
+      actualizarTablaBonos();
+    }
+    // --- FIN FUNCIÓN MODIFICADA ---
+    
+    function obtenerBonoManual(trabajadorId) {
+      return typeof bonosManual[trabajadorId] === 'number' ? bonosManual[trabajadorId] : 0;
+    }
+    function trabajadorYaPagado(trabajadorId) {
+      const clave = `${trabajadorId}-${obtenerClaveSemanaPago()}`;
+      return pagosProcesados[clave] || false;
+    }
+    function marcarTrabajadorPagado(trabajadorId) {
+      const clave = `${trabajadorId}-${obtenerClaveSemanaPago()}`;
+      pagosProcesados[clave] = new Date().toISOString();
+      // Guardar el bono en el historial
+      const t = trabajadores.find(x => x.id === trabajadorId);
+      if(t) {
+        const prestamosActivos = prestamos.filter(p => p.trabajadorId === trabajadorId && p.estado === 'activo');
+        const descuento = prestamosActivos.reduce((total, p) => total + Math.min(p.descuentoSemanal, p.saldoPendiente), 0);
+        const bono = obtenerBonoManual(trabajadorId);
+        const finalUS = bono - descuento;
+
+        historialBonos[clave] = {
+          trabajadorId,
+          semana: obtenerClaveSemanaPago(),
+          bonoManual: bono,
+          descuentoAplicado: descuento,
+          bonoFinalUS: finalUS,
+          bonoFinalBs: finalUS * tipoCambioActual,
+          fechaPago: pagosProcesados[clave]
+        };
+        localStorage.setItem('historialBonos', JSON.stringify(historialBonos));
+      }
+      localStorage.setItem('pagosProcesados', JSON.stringify(pagosProcesados));
+    }
+    function desmarcarTrabajadorPagado(trabajadorId) {
+      const clave = `${trabajadorId}-${obtenerClaveSemanaPago()}`;
+      delete pagosProcesados[clave];
+      delete historialBonos[clave];
+      localStorage.setItem('pagosProcesados', JSON.stringify(pagosProcesados));
+      localStorage.setItem('historialBonos', JSON.stringify(historialBonos));
+    }
+    function togglePagado(trabajadorId) {
+      const chk = document.getElementById(`pagado-${trabajadorId}`);
+      if (!chk) return;
+
+      if (chk.checked) {
+        if (!confirm('¿Marcar como pagado? Esto aplicará el descuento semanal al préstamo activo (si existe).')) {
+          chk.checked = false;
+          return;
+        }
+        // Aplicar descuento al préstamo
+        const prestamosActivos = prestamos.filter(p => p.trabajadorId === trabajadorId && p.estado === 'activo');
+        if (prestamosActivos.length > 0) {
+          prestamosActivos.forEach(pr => {
+            const desc = Math.min(pr.descuentoSemanal, pr.saldoPendiente);
+            pr.saldoPendiente -= desc;
+            if (pr.saldoPendiente <= 0) {
+              pr.saldoPendiente = 0;
+              pr.estado = 'liquidado';
+              pr.fechaLiquidacion = new Date().toISOString();
+            }
+          });
+          localStorage.setItem('prestamos', JSON.stringify(prestamos));
+        }
+        marcarTrabajadorPagado(trabajadorId);
+      } else {
+        if (!confirm('¿Desmarcar como pagado? Deberá corregir manualmente el saldo del préstamo si el descuento fue aplicado.')) return;
+        desmarcarTrabajadorPagado(trabajadorId);
+      }
+      actualizarInterfaz();
+    }
+    function marcarTodosPagados() {
+      if (!confirm('¿Marcar todos como pagados? Esto aplicará descuentos a los préstamos activos.')) return;
+      
+      trabajadores.filter(t => t.ganaBono !== false).forEach(t => {
+          if (trabajadorYaPagado(t.id)) return; // No procesar si ya está pagado en esta semana
+
+          const prestamosActivos = prestamos.filter(p => p.trabajadorId === t.id && p.estado === 'activo');
+          
+          if (prestamosActivos.length > 0) {
+            prestamosActivos.forEach(pr => {
+              const desc = Math.min(pr.descuentoSemanal, pr.saldoPendiente);
+              pr.saldoPendiente -= desc;
+              if (pr.saldoPendiente <= 0) {
+                pr.saldoPendiente = 0;
+                pr.estado = 'liquidado';
+                pr.fechaLiquidacion = new Date().toISOString();
+              }
+            });
+          }
+          marcarTrabajadorPagado(t.id);
+      });
+      
+      localStorage.setItem('prestamos', JSON.stringify(prestamos));
+      actualizarInterfaz();
+    }
+
+    // Interfaz
+    function actualizarInterfaz() {
+      actualizarTablaTrabajadores();
+      actualizarTablaPrestamos();
+      actualizarTablaBonos();
+      actualizarHistorial();
+    }
+    function actualizarTablaBonos() {
+      const cont = document.getElementById('bonos-cards');
+      cont.innerHTML = '';
+      const tbody = document.getElementById('tablaBonos');
+      tbody.innerHTML = '';
+      
+      const candidatos = trabajadores.filter(t => t.ganaBono !== false);
+      if (candidatos.length === 0) {
+        const msg = document.createElement('div');
+        msg.className = 'text-center text-slate-500 text-sm py-4';
+        msg.textContent = 'No hay trabajadores marcados para bonos.';
+        cont.appendChild(msg);
+        const row = document.createElement('tr');
+        row.innerHTML = `<td colspan="7" class="px-4 py-6 text-center text-slate-500 text-sm">No hay trabajadores marcados para bonos.</td>`;
+        tbody.appendChild(row);
+      }
+
+      candidatos.forEach(t => {
+        const yaPagado = trabajadorYaPagado(t.id);
+        const prestamosActivos = prestamos.filter(p => p.trabajadorId === t.id && p.estado === 'activo');
+        const descuento = prestamosActivos.reduce((total, p) => total + Math.min(p.descuentoSemanal, p.saldoPendiente), 0);
+        const bono = obtenerBonoManual(t.id);
+        const finalUS = bono - descuento;
+        const finalBs = finalUS * tipoCambioActual;
+
+        // Mobile Card
+        const card = document.createElement('div');
+        card.className = `mobile-card p-3 ${yaPagado ? 'bg-emerald-50 opacity-80' : ''}`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="label">Trabajador</div>
+              <div class="value">${t.nombre}</div>
+            </div>
+            <div class="text-right">
+              <div class="label">Bono Final</div>
+              <div class="value text-lg ${finalUS >= 0 ? 'text-emerald-700' : 'text-rose-700'}">$${finalUS.toFixed(2)}</div>
+            </div>
+          </div>
+          <div class="mt-2 grid grid-cols-2 gap-3">
+            <div>
+              <div class="label">Bono Manual ($)</div>
+              <input type="number" value="${bono.toFixed(2)}" step="0.01" onchange="actualizarBonoManual(${t.id}, this.value)" 
+                     class="w-full px-2 py-1 text-sm border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-sky-500" ${yaPagado ? 'disabled' : ''}>
+            </div>
+            <div>
+              <div class="label">Descuento</div>
+              <div class="value ${descuento > 0 ? 'text-rose-600' : 'text-slate-900'}">${descuento > 0 ? `-$${descuento.toFixed(2)}` : '$0.00'}</div>
+            </div>
+          </div>
+          <div class="mt-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <input type="checkbox" id="pagado-m-${t.id}" onchange="togglePagado(${t.id})" class="w-4 h-4 text-sky-600 bg-white border-slate-300 rounded focus:ring-sky-500" ${yaPagado ? 'checked' : ''}>
+                <label for="pagado-m-${t.id}" class="text-sm text-slate-700">Pagado</label>
+            </div>
+            <div class="text-right">
+              <div class="label">Total en Bs</div>
+              <div class="value font-normal text-slate-700">${finalBs.toFixed(2)} Bs</div>
+            </div>
+          </div>
+        `;
+        cont.appendChild(card);
+        
+        // Desktop Table Row
+        const row = document.createElement('tr');
+        row.className = yaPagado ? 'bg-emerald-50/50' : '';
+        row.innerHTML = `
+          <td class="px-4 py-3 text-sm text-slate-900">${t.nombre}</td>
+          <td class="px-4 py-3 text-sm text-slate-900">${t.cauchera}</td>
+          <td class="px-4 py-3 text-sm">
+            <input type="number" value="${bono.toFixed(2)}" step="0.01" onchange="actualizarBonoManual(${t.id}, this.value)" 
+                   class="w-24 px-2 py-1 text-sm border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-sky-500" ${yaPagado ? 'disabled' : ''}>
+            <span class="print-only">$${bono.toFixed(2)}</span>
+          </td>
+          <td class="px-4 py-3 text-sm ${descuento > 0 ? 'text-rose-600' : 'text-slate-900'}">
+            ${descuento > 0 ? `-$${descuento.toFixed(2)}` : '$0.00'}
+          </td>
+          <td class="px-4 py-3 text-sm font-medium ${finalUS >= 0 ? 'text-slate-900' : 'text-rose-600'}">$${finalUS.toFixed(2)}</td>
+          <td class="px-4 py-3 text-sm font-medium text-slate-900">${finalBs.toFixed(2)} Bs</td>
+          <td class="px-4 py-3 text-sm">
+            <input type="checkbox" id="pagado-${t.id}" onchange="togglePagado(${t.id})" class="w-4 h-4 text-sky-600 bg-white border-slate-300 rounded focus:ring-sky-500" ${yaPagado ? 'checked' : ''}>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+      
+      actualizarResumenBonos();
+      // Sincronizar checkboxes mobile/desktop al actualizar
+      candidatos.forEach(t => {
+        const chkDesk = document.getElementById(`pagado-${t.id}`);
+        const chkMob = document.getElementById(`pagado-m-${t.id}`);
+        if(chkDesk && chkMob) {
+            chkDesk.checked = chkMob.checked = trabajadorYaPagado(t.id);
+            chkDesk.onchange = () => { togglePagado(t.id); chkMob.checked = chkDesk.checked; };
+            chkMob.onchange = () => { togglePagado(t.id); chkDesk.checked = chkMob.checked; };
+        }
+      });
+      document.getElementById('fechaImpresion').textContent = new Date().toLocaleDateString('es-ES');
+      document.getElementById('tipoCambioImpresion').textContent = tipoCambioActual.toFixed(2);
+    }
+
+    function actualizarResumenBonos() {
+      let totalTrabajadoresPend = 0;
+      let totalBonos = 0;
+      let pendientesPago = 0;
+
+      trabajadores.filter(t => t.ganaBono !== false).forEach(t => {
+        if (trabajadorYaPagado(t.id)) return;
+        
+        const prestamosActivos = prestamos.filter(p => p.trabajadorId === t.id && p.estado === 'activo');
+        const descuento = prestamosActivos.reduce((total, p) => total + Math.min(p.descuentoSemanal, p.saldoPendiente), 0);
+        const bono = obtenerBonoManual(t.id);
+        const finalUS = bono - descuento;
+        
+        totalBonos += finalUS;
+        totalTrabajadoresPend++;
+        
+        const chk = document.getElementById(`pagado-${t.id}`);
+        if (chk && !chk.checked) pendientesPago++;
+      });
+      
+      const totalBs = totalBonos * tipoCambioActual;
+      document.getElementById('totalTrabajadores').textContent = trabajadores.filter(t => t.ganaBono !== false).length;
+      document.getElementById('totalBonos').textContent = `$${totalBonos.toFixed(2)}`;
+      document.getElementById('totalBs').textContent = `${totalBs.toFixed(2)} Bs`;
+      document.getElementById('pendientesPago').textContent = totalTrabajadoresPend; // Solo los que no han sido pagados
+    }
+
+    // Historial
+    function actualizarHistorial() {
+      actualizarHistorialPrestamos();
+      actualizarHistorialBonos();
+      // Rellenar selects de filtro
+      const trabajadoresFiltro = document.getElementById('filtroTrabajador');
+      const caucherasFiltro = document.getElementById('filtroCauchera');
+      const trabajadoresUnicos = Array.from(new Set(prestamos.map(p => p.trabajadorId))).map(id => trabajadores.find(t => t.id === id)).filter(Boolean);
+      const caucherasUnicas = Array.from(new Set(trabajadores.map(t => t.cauchera))).filter(Boolean);
+
+      const selTrab = trabajadoresFiltro.value;
+      trabajadoresFiltro.innerHTML = '<option value="">Todos</option>';
+      trabajadoresUnicos.sort((a,b) => a.nombre.localeCompare(b.nombre)).forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = t.nombre;
+        trabajadoresFiltro.appendChild(opt);
+      });
+      trabajadoresFiltro.value = selTrab;
+
+      const selCauch = caucherasFiltro.value;
+      caucherasFiltro.innerHTML = '<option value="">Todas</option>';
+      caucherasUnicas.sort().forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        caucherasFiltro.appendChild(opt);
+      });
+      caucherasFiltro.value = selCauch;
+    }
+    
+    function mostrarVistaHistorial(vista) {
+        document.getElementById('vista-historial-prestamos').classList.toggle('hidden', vista !== 'prestamos');
+        document.getElementById('vista-historial-bonos').classList.toggle('hidden', vista !== 'bonos');
+
+        document.getElementById('btn-hist-prestamos').classList.toggle('border-sky-500', vista === 'prestamos');
+        document.getElementById('btn-hist-prestamos').classList.toggle('text-sky-600', vista === 'prestamos');
+        document.getElementById('btn-hist-prestamos').classList.toggle('border-transparent', vista !== 'prestamos');
+        document.getElementById('btn-hist-prestamos').classList.toggle('text-slate-500', vista !== 'prestamos');
+
+        document.getElementById('btn-hist-bonos').classList.toggle('border-sky-500', vista === 'bonos');
+        document.getElementById('btn-hist-bonos').classList.toggle('text-sky-600', vista === 'bonos');
+        document.getElementById('btn-hist-bonos').classList.toggle('border-transparent', vista !== 'bonos');
+        document.getElementById('btn-hist-bonos').classList.toggle('text-slate-500', vista !== 'bonos');
+    }
+
+    function actualizarHistorialPrestamos() {
+      const tbody = document.getElementById('tablaHistorialPrestamos');
+      const cardsCont = document.getElementById('historial-prestamos-cards');
+      if (!tbody || !cardsCont) return;
+      
+      const filtroTrabajador = parseInt(document.getElementById('filtroTrabajador').value) || null;
+      const filtroCauchera = document.getElementById('filtroCauchera').value;
+      const filtroEstado = document.getElementById('filtroEstado').value;
+
+      let data = [...prestamos].sort((a,b) => b.id - a.id);
+      
+      data = data.filter(pr => {
+        const t = trabajadores.find(x => x.id === pr.trabajadorId);
+        if (!t) return false;
+        
+        if (filtroTrabajador !== null && filtroTrabajador !== pr.trabajadorId) return false;
+        if (filtroCauchera && filtroCauchera !== t.cauchera) return false;
+        if (filtroEstado && filtroEstado !== pr.estado) return false;
+        return true;
+      });
+
+      // Resumen
+      const total = data.length;
+      const activos = data.filter(p => p.estado === 'activo').length;
+      const montoPrestado = data.reduce((sum, p) => sum + p.montoOriginal, 0);
+      const saldoPendiente = data.reduce((sum, p) => sum + p.saldoPendiente, 0);
+
+      document.getElementById('totalPrestamosHistorial').textContent = total;
+      document.getElementById('prestamosActivos').textContent = activos;
+      document.getElementById('montoTotalPrestado').textContent = `$${montoPrestado.toFixed(2)}`;
+      document.getElementById('saldoTotalPendiente').textContent = `$${saldoPendiente.toFixed(2)}`;
+
+      // Renderizado de tabla y cards
+      tbody.innerHTML = '';
+      cardsCont.innerHTML = '';
+
+      if (data.length === 0) {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td colspan="9" class="px-4 py-6 text-center text-slate-500 text-sm">Aún no hay datos que coincidan con los filtros.</td>`;
+        tbody.appendChild(row);
+      }
+      
+      data.forEach(pr => {
+        const t = trabajadores.find(x => x.id === pr.trabajadorId);
+        const fechaCre = new Date(pr.fechaCreacion).toLocaleDateString('es-ES');
+        const fechaLiq = pr.fechaLiquidacion ? new Date(pr.fechaLiquidacion).toLocaleDateString('es-ES') : '-';
+        const prog = ((pr.montoOriginal - pr.saldoPendiente) / pr.montoOriginal) * 100;
+
+        // Desktop Table Row
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td class="px-4 py-3 text-sm text-slate-900">${t?.nombre || '-'}</td>
+          <td class="px-4 py-3 text-sm text-slate-900">${t?.cauchera || '-'}</td>
+          <td class="px-4 py-3 text-sm text-slate-900">${fechaCre}</td>
+          <td class="px-4 py-3 text-sm text-slate-900">$${pr.montoOriginal.toFixed(2)}</td>
+          <td class="px-4 py-3 text-sm font-medium ${pr.saldoPendiente>0?'text-rose-600':'text-emerald-600'}">$${pr.saldoPendiente.toFixed(2)}</td>
+          <td class="px-4 py-3 text-sm text-slate-900">$${pr.descuentoSemanal.toFixed(2)}</td>
+          <td class="px-4 py-3 text-sm">
+            <div class="w-full bg-slate-200 rounded-full h-2">
+              <div class="bg-sky-600 h-2 rounded-full" style="width:${prog}%;"></div>
+            </div>
+            <span class="text-xs text-slate-600">${prog.toFixed(1)}%</span>
+          </td>
+          <td class="px-4 py-3 text-sm"><span class="px-2 py-1 rounded-full text-xs ${pr.estado==='activo'?'bg-amber-100 text-amber-800':'bg-emerald-100 text-emerald-800'}">${pr.estado==='activo'?'Activo':'Liquidado'}</span></td>
+          <td class="px-4 py-3 text-sm text-slate-900">${fechaLiq}</td>
+        `;
+        tbody.appendChild(row);
+
+        // Mobile Card
+        const card = document.createElement('div');
+        card.className = 'mobile-card p-3';
+        card.innerHTML = `
+          <div class="flex items-start justify-between">
+            <div><div class="label">Trabajador</div><div class="value">${t?.nombre || '-'}</div></div>
+            <div class="text-right"><div class="label">Cauchera</div><div class="value">${t?.cauchera || '-'}</div></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            <div><div class="label">Fecha</div><div class="value">${new Date(pr.fechaCreacion).toLocaleDateString('es-ES')}</div></div>
+            <div><div class="label">Monto</div><div class="value">$${pr.montoOriginal.toFixed(2)}</div></div>
+            <div><div class="label">Saldo</div><div class="value">$${pr.saldoPendiente.toFixed(2)}</div></div>
+            <div><div class="label">Desc. Sem.</div><div class="value">$${pr.descuentoSemanal.toFixed(2)}</div></div>
+          </div>
+          <div class="mt-2"><div class="w-full bg-slate-200 rounded-full h-2"><div class="bg-sky-600 h-2 rounded-full" style="width:${prog}%;"></div></div><div class="text-xs text-slate-600 mt-1">${prog.toFixed(1)}%</div></div>
+          <div class="mt-2"><span class="px-2 py-1 rounded-full text-xs ${pr.estado==='activo'?'bg-amber-100 text-amber-800':'bg-emerald-100 text-emerald-800'}">${pr.estado==='activo'?'Activo':'Liquidado'}</span></div>
+        `;
+        cardsCont.appendChild(card);
+      });
+    }
+
+    // Historial de Bonos
+    function actualizarHistorialBonos() {
+      const tbody = document.getElementById('tablaHistorialBonos');
+      const cardsCont = document.getElementById('historial-bonos-cards');
+      if (!tbody || !cardsCont) return;
+      tbody.innerHTML = '';
+      cardsCont.innerHTML = '';
+      
+      const bonosPagados = Object.values(historialBonos).sort((a, b) => new Date(b.fechaPago) - new Date(a.fechaPago));
+
+      if (bonosPagados.length === 0) {
+        const msg = `<td colspan="7" class="px-4 py-6 text-center text-slate-500 text-sm">No hay bonos registrados en el historial.</td>`;
+        tbody.innerHTML = `<tr>${msg}</tr>`;
+        cardsCont.innerHTML = `<div class="text-center text-slate-500 text-sm py-4">No hay bonos registrados en el historial.</div>`;
+        return;
+      }
+
+      bonosPagados.forEach(b => {
+        const t = trabajadores.find(x => x.id === b.trabajadorId);
+        const [fechaInicio, fechaFin] = b.semana.split('_');
+        const semanaTxt = `${new Date(fechaInicio).toLocaleDateString('es-ES')} a ${new Date(fechaFin).toLocaleDateString('es-ES')}`;
+        const fechaPagoTxt = new Date(b.fechaPago).toLocaleDateString('es-ES');
+        
+        // Desktop Table Row
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td class="px-4 py-3 text-sm text-slate-900">${t?.nombre || '-'}</td>
+          <td class="px-4 py-3 text-sm text-slate-900">${semanaTxt}</td>
+          <td class="px-4 py-3 text-sm text-slate-900">$${b.bonoManual.toFixed(2)}</td>
+          <td class="px-4 py-3 text-sm ${b.descuentoAplicado > 0 ? 'text-rose-600' : 'text-slate-900'}">-${b.descuentoAplicado.toFixed(2)}</td>
+          <td class="px-4 py-3 text-sm font-medium ${b.bonoFinalUS >= 0 ? 'text-slate-900' : 'text-rose-600'}">$${b.bonoFinalUS.toFixed(2)}</td>
+          <td class="px-4 py-3 text-sm font-medium text-slate-900">${b.bonoFinalBs.toFixed(2)} Bs</td>
+          <td class="px-4 py-3 text-sm text-slate-900">${fechaPagoTxt}</td>
+        `;
+        tbody.appendChild(row);
+
+        // Mobile Card
+        const card = document.createElement('div');
+        card.className = 'mobile-card p-3';
+        card.innerHTML = `
+          <div class="flex items-start justify-between">
+            <div><div class="label">Trabajador</div><div class="value">${t?.nombre || '-'}</div></div>
+            <div class="text-right"><div class="label">Semana</div><div class="value">${semanaTxt}</div></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            <div><div class="label">Bono Manual</div><div class="value">$${b.bonoManual.toFixed(2)}</div></div>
+            <div><div class="label">Descuento</div><div class="value text-rose-600">-$${b.descuentoAplicado.toFixed(2)}</div></div>
+            <div><div class="label">Bono Final ($)</div><div class="value ${b.bonoFinalUS >= 0 ? 'text-emerald-700' : 'text-rose-700'}">$${b.bonoFinalUS.toFixed(2)}</div></div>
+            <div><div class="label">Bono Final (Bs)</div><div class="value">${b.bonoFinalBs.toFixed(2)} Bs</div></div>
+          </div>
+          <div class="mt-2 text-sm text-slate-600">Pagado el ${fechaPagoTxt}</div>
+        `;
+        cardsCont.appendChild(card);
+      });
+    }
+
+    // Exportar
+    function exportarHistorial() {
+        const data = [...prestamos];
+        if (data.length === 0) {
+            alert('No hay datos de préstamos para exportar.');
+            return;
+        }
+
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "ID Préstamo,Trabajador,Cauchera,Monto Original (USD),Saldo Pendiente (USD),Descuento Semanal (USD),Estado,Fecha Préstamo,Fecha Liquidación\n";
+
+        data.forEach(pr => {
+            const t = trabajadores.find(x => x.id === pr.trabajadorId);
+            const nombre = t ? t.nombre : 'Desconocido';
+            const cauchera = t ? t.cauchera : '';
+            
+            const row = [
+                pr.id,
+                nombre.replace(/,/g, ' '),
+                cauchera.replace(/,/g, ' '),
+                pr.montoOriginal.toFixed(2),
+                pr.saldoPendiente.toFixed(2),
+                pr.descuentoSemanal.toFixed(2),
+                pr.estado,
+                new Date(pr.fechaCreacion).toISOString().split('T')[0],
+                pr.fechaLiquidacion ? new Date(pr.fechaLiquidacion).toISOString().split('T')[0] : ''
+            ];
+            csvContent += row.join(",") + "\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "reporte_prestamos_historial.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // Compartir/Imprimir Bonos
+    function toggleMenuCompartir() {
+      document.getElementById('menuCompartir').classList.toggle('hidden');
+    }
+    function obtenerTextoBonos() {
+      const fi = document.getElementById('fechaInicio').value;
+      const ff = document.getElementById('fechaFin').value;
+      const fiTxt = new Date(fi).toLocaleDateString('es-ES');
+      const ffTxt = new Date(ff).toLocaleDateString('es-ES');
+
+      let texto = `*REPORTE DE BONOS SEMANAL*\nSemana del ${fiTxt} al ${ffTxt}\nTipo de cambio: ${tipoCambioActual.toFixed(2)} Bs/$\n\n`;
+      let total = 0;
+      let totalTrab = 0;
+      const porCauchera = {};
+
+      trabajadores.filter(t => t.ganaBono !== false).forEach(t => {
+        if (trabajadorYaPagado(t.id)) return;
+        if (!porCauchera[t.cauchera]) porCauchera[t.cauchera] = [];
+        
+        const prestamosActivos = prestamos.filter(p => p.trabajadorId === t.id && p.estado === 'activo');
+        const desc = prestamosActivos.reduce((total, p) => total + Math.min(p.descuentoSemanal, p.saldoPendiente), 0);
+        const bono = obtenerBonoManual(t.id);
+        const finUS = bono - desc;
+        const finBs = finUS * tipoCambioActual;
+        
+        porCauchera[t.cauchera].push({ nombre: t.nombre, finUS, finBs, desc });
+        total += finUS;
+        totalTrab++;
+      });
+
+      Object.keys(porCauchera).sort().forEach(c => {
+        texto += `\n*🏭 ${c.toUpperCase()}*\n`;
+        let sub = 0;
+        porCauchera[c].forEach(e => {
+          const dTxt = e.desc > 0 ? ` (desc: -$${e.desc.toFixed(2)})` : '';
+          texto += `• ${e.nombre}: $${e.finUS.toFixed(2)} / ${e.finBs.toFixed(2)} Bs${dTxt}\n`;
+          sub += e.finUS;
+        });
+        texto += `_Subtotal: $${sub.toFixed(2)} / ${(sub * tipoCambioActual).toFixed(2)} Bs_\n`;
+      });
+      
+      texto += `\n*📈 RESUMEN GENERAL*\n👥 Total trabajadores: ${totalTrab}\n💰 Total bonos: $${total.toFixed(2)}\n💵 Total en Bs: ${(total * tipoCambioActual).toFixed(2)} Bs\n`;
+      return texto;
+    }
+
+    function compartirWhatsApp() {
+      const texto = obtenerTextoBonos();
+      const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      window.open(url, '_blank');
+      document.getElementById('menuCompartir').classList.add('hidden');
+    }
+
+    function compartirWhatsAppArchivo() {
+      alert('Esta función requiere un archivo. Por favor, use "Descargar PDF" o "Copiar Texto" y comparta el archivo o pegue el texto en WhatsApp.');
+      document.getElementById('menuCompartir').classList.add('hidden');
+    }
+
+    function compartirEmail() {
+      const texto = obtenerTextoBonos();
+      const subject = `Reporte de Bonos Semanal (${obtenerClaveSemanaPago()})`;
+      const body = encodeURIComponent(texto);
+      const mailtoLink = `mailto:?subject=${subject}&body=${body}`;
+      window.open(mailtoLink);
+      document.getElementById('menuCompartir').classList.add('hidden');
+    }
+
+    function copiarTexto() {
+      const texto = obtenerTextoBonos();
+      navigator.clipboard.writeText(texto).then(() => {
+        alert('Texto del reporte copiado al portapapeles.');
+        document.getElementById('menuCompartir').classList.add('hidden');
+      }, (err) => {
+        console.error('Error al copiar: ', err);
+        alert('Error al copiar el texto.');
+      });
+    }
+
+    function imprimirBonos() {
+      // Ocultar elementos que no queremos imprimir
+      document.querySelectorAll('.no-print').forEach(el => el.classList.add('hidden'));
+
+      const fi = document.getElementById('fechaInicio').value;
+      const ff = document.getElementById('fechaFin').value;
+      const fiTxt = new Date(fi).toLocaleDateString('es-ES');
+      const ffTxt = new Date(ff).toLocaleDateString('es-ES');
+
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        alert('Por favor, permita ventanas emergentes para imprimir.');
+        document.querySelectorAll('.no-print').forEach(el => el.classList.remove('hidden'));
+        return;
+      }
+      
+      let html = `<!DOCTYPE html>
+        <html lang="es">
+        <head>
+          <meta charset="UTF-8">
+          <title>Reporte de Bonos</title>
+          <style>
+            body { font-family: sans-serif; margin: 0; padding: 20px; color: #111; }
+            .report-header { text-align: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 25px; }
+            .report-header p { margin: 4px 0; color: #555; }
+            .cauchera-section { margin-bottom: 20px; border: 1px solid #ddd; padding: 10px; border-radius: 5px; }
+            .cauchera-section h3 { margin-top: 0; margin-bottom: 10px; font-size: 14px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+            .trabajador { margin-left: 15px; font-size: 12px; margin-bottom: 3px; }
+            .trabajador.total { font-weight: bold; margin-top: 8px; border-top: 1px solid #eee; padding-top: 5px; }
+            .resumen { margin-top: 30px; padding: 15px; background-color: #f7f7f7; border: 1px solid #ddd; border-radius: 8px; width: 50%; float: right; clear: both; }
+            .resumen h3 { margin-top: 0; font-size: 14px; }
+            .resumen p { margin: 5px 0; font-size: 12px; }
+            @media print { 
+              body { font-size: 10pt; } 
+              .resumen { width: 40%; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="report-header">
+            <h1>Reporte de Bonos Semanales</h1>
+            <p><strong>Semana del:</strong> ${fiTxt} al ${ffTxt}</p>
+            <p><strong>Tipo de Cambio:</strong> ${tipoCambioActual.toFixed(2)} Bs/$</p>
+          </div>
+          <div class="main-content">
+      `;
+      let total = 0;
+      let totalTrab = 0;
+      const porCauchera = {};
+
+      trabajadores.filter(t => t.ganaBono !== false).forEach(t => {
+        if (trabajadorYaPagado(t.id)) return;
+        if (!porCauchera[t.cauchera]) porCauchera[t.cauchera] = [];
+        
+        const prestamosActivos = prestamos.filter(p => p.trabajadorId === t.id && p.estado === 'activo');
+        const desc = prestamosActivos.reduce((total, p) => total + Math.min(p.descuentoSemanal, p.saldoPendiente), 0);
+        const bono = obtenerBonoManual(t.id);
+        const finUS = bono - desc;
+        const finBs = finUS * tipoCambioActual;
+        
+        porCauchera[t.cauchera].push({ nombre: t.nombre, finUS, finBs, desc });
+        total += finUS;
+        totalTrab++;
+      });
+
+      Object.keys(porCauchera).sort().forEach(c => {
+        html += `<div class="cauchera-section"><h3>🏭 ${c.toUpperCase()}</h3>`;
+        let sub = 0;
+        porCauchera[c].forEach(e => {
+          const dTxt = e.desc > 0 ? ` <span style="color:red;">(desc: -$${e.desc.toFixed(2)})</span>` : '';
+          html += `<div class="trabajador">• ${e.nombre}: $${e.finUS.toFixed(2)} / ${e.finBs.toFixed(2)} Bs${dTxt}</div>`;
+          sub += e.finUS;
+        });
+        html += `<div class="trabajador total">Subtotal: $${sub.toFixed(2)} / ${(sub * tipoCambioActual).toFixed(2)} Bs</div></div>`;
+      });
+
+      html += `
+        </div>
+        <div class="resumen">
+          <h3>📈 RESUMEN GENERAL</h3>
+          <p><strong>👥 Total trabajadores:</strong> ${totalTrab}</p>
+          <p><strong>💰 Total bonos:</strong> $${total.toFixed(2)}</p>
+          <p><strong>💵 Total en Bs:</strong> ${(total * tipoCambioActual).toFixed(2)} Bs</p>
+        </div>
+      </body></html>`;
+
+      printWindow.document.write(html);
+      printWindow.document.close();
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+        // Mostrar elementos ocultos de nuevo
+        document.querySelectorAll('.no-print').forEach(el => el.classList.remove('hidden'));
+      }, 400);
+
+      document.getElementById('menuCompartir').classList.add('hidden');
+    }
+
+    function descargarPDF() {
+        alert('Para descargar como PDF, por favor use la función de "Imprimir" y luego elija "Guardar como PDF" en la ventana de impresión de su navegador.');
+        document.getElementById('menuCompartir').classList.add('hidden');
+    }
+
+    // Guardado seguro
+    window.addEventListener('beforeunload', () => {
+      localStorage.setItem('trabajadores', JSON.stringify(trabajadores));
+      localStorage.setItem('prestamos', JSON.stringify(prestamos));
+      localStorage.setItem('bonosManual', JSON.stringify(bonosManual));
+      localStorage.setItem('pagosProcesados', JSON.stringify(pagosProcesados));
+      localStorage.setItem('historialBonos', JSON.stringify(historialBonos));
+      localStorage.setItem('historialAbonos', JSON.stringify(historialAbonos));
+      localStorage.setItem('tipoCambio', tipoCambioActual.toString());
+    });
+  </script>
+</body>
+</html>
